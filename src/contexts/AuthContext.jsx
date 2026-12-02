@@ -70,18 +70,20 @@ export function AuthProvider({ children }) {
     // Listener perubahan status autentikasi dari Supabase
     if (isSupabaseConfigured) {
       const { data: { subscription } } = supabase.auth.onAuthStateChange(
-        async (event, newSession) => {
+        (event, newSession) => {
           if (!isMounted) return;
 
           setSession(newSession);
           setUser(newSession?.user || null);
 
-          if (event === 'SIGNED_IN' && newSession?.user) {
-            await loadProfile(newSession.user.id, newSession.user.user_metadata);
-          } else if (event === 'SIGNED_OUT') {
+          if (event === 'SIGNED_OUT') {
             setProfile(null);
-          } else if (event === 'USER_UPDATED' && newSession?.user) {
-            await loadProfile(newSession.user.id, newSession.user.user_metadata);
+          } else if ((event === 'SIGNED_IN' || event === 'USER_UPDATED') && newSession?.user) {
+            setTimeout(() => {
+              if (isMounted) {
+                loadProfile(newSession.user.id, newSession.user.user_metadata);
+              }
+            }, 0);
           }
         }
       );

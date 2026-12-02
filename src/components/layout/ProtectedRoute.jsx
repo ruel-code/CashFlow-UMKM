@@ -24,8 +24,8 @@ export function ProtectedRoute({
   const { hasBusiness, activeRole, loading: businessLoading } = useBusiness();
   const location = useLocation();
 
-  // 1. Tampilkan state loading yang elegan jika sesi belum selesai diinisialisasi
-  if (authLoading || (isAuthenticated && requireBusiness && businessLoading)) {
+  // 1. Tampilkan state loading yang elegan jika sesi atau daftar bisnis belum selesai diinisialisasi
+  if (authLoading || (isAuthenticated && (requireBusiness || publicOnly) && businessLoading)) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
         <div className="flex flex-col items-center gap-3">
@@ -44,6 +44,15 @@ export function ProtectedRoute({
   // 2. Proteksi Halaman Publik (Login & Register)
   if (publicOnly) {
     if (isAuthenticated) {
+      const searchParams = new URLSearchParams(location.search);
+      const redirectParam = searchParams.get('redirect');
+      const safeRedirect =
+        redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')
+          ? redirectParam
+          : null;
+      if (safeRedirect) {
+        return <Navigate to={safeRedirect} replace />;
+      }
       // Pengguna sudah login, arahkan ke onboarding jika belum punya bisnis, atau ke dashboard
       if (hasBusiness) {
         return <Navigate to="/" replace />;

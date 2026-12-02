@@ -12,12 +12,14 @@ export function BusinessProvider({ children }) {
   const [businesses, setBusinesses] = useState([]);
   const [activeBusiness, setActiveBusiness] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadedUserId, setLoadedUserId] = useState(null);
 
   // Fungsi memuat seluruh bisnis pengguna
   const loadBusinesses = useCallback(async (preferredBusinessId = null) => {
     if (!user?.id) {
       setBusinesses([]);
       setActiveBusiness(null);
+      setLoadedUserId(null);
       setLoading(false);
       return [];
     }
@@ -39,11 +41,13 @@ export function BusinessProvider({ children }) {
         setActiveBusiness(null);
         localStorage.removeItem(STORAGE_KEY);
       }
+      setLoadedUserId(user.id);
       return list;
     } catch (error) {
       console.error('Error memuat daftar bisnis:', error);
       setBusinesses([]);
       setActiveBusiness(null);
+      setLoadedUserId(user.id);
       return [];
     } finally {
       setLoading(false);
@@ -57,6 +61,7 @@ export function BusinessProvider({ children }) {
     } else {
       setBusinesses([]);
       setActiveBusiness(null);
+      setLoadedUserId(null);
       setLoading(false);
     }
   }, [isAuthenticated, user?.id, loadBusinesses]);
@@ -92,6 +97,8 @@ export function BusinessProvider({ children }) {
     return newBusiness;
   };
 
+  const isSyncingBusinesses = Boolean(isAuthenticated && user?.id) && loadedUserId !== user.id;
+
   const value = {
     businesses,
     activeBusiness,
@@ -101,7 +108,7 @@ export function BusinessProvider({ children }) {
     isCashier: activeBusiness?.role === 'cashier',
     isStaff: activeBusiness?.role === 'staff',
     hasBusiness: businesses.length > 0,
-    loading,
+    loading: loading || isSyncingBusinesses,
     switchBusiness,
     createBusiness,
     refreshBusinesses: loadBusinesses,
